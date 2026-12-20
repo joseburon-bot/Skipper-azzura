@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: read
+  contents: write 
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -44,3 +44,9 @@ jobs:
         with:
           name: skipper-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Créer la Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Dernière version
+          files: android/app/build/outputs/apk/debug/*.apk
