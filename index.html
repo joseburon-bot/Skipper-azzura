@@ -97,6 +97,10 @@ main{flex:1;position:relative;min-height:0}
 #an-btn button{flex:1;padding:14px 4px;font-size:16px;font-weight:bold;border:0;border-radius:6px;background:#1fa2ff;color:#fff}
 #an-btn button.on{background:#c33}
 </style>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#064A9B">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head><body><div class="app">
@@ -254,7 +258,7 @@ function goTab(id){
 window.goTab=goTab;
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   const id=b.dataset.p;goTab(id);
-  if(id==='pg-wpt'&&window.openW)window.openW();
+  if(id==='pg-wpt'){if(window.openW)window.openW();else{var p=document.getElementById('pan');if(p)p.style.display='flex';}}
   if(id==='pg-nav'&&window.closeW)window.closeW();
   window.dispatchEvent(new Event('resize'));
 });
@@ -325,8 +329,17 @@ function draw(){
   $('sog').textContent=f(S.sog,1);$('cog').textContent=f(S.cog,0).padStart(3,'0');
 }
 let AW=null,WP=[];
-try{WP=JSON.parse(localStorage.getItem('wps')||'[]')}catch(e){}
-function saveW(){try{localStorage.setItem('wps',JSON.stringify(WP))}catch(e){}}
+try{
+  var keys=['wps','skipper_wps','waypoints','skipper_waypoints'];
+  WP=[];
+  for(var ki=0;ki<keys.length;ki++){
+    var raw=localStorage.getItem(keys[ki]);
+    if(!raw)continue;
+    var parsed=JSON.parse(raw);
+    if(Array.isArray(parsed)&&parsed.length){WP=parsed;break;}
+  }
+}catch(e){WP=[];}
+function saveW(){try{var j=JSON.stringify(WP);localStorage.setItem('wps',j);localStorage.setItem('skipper_wps',j);}catch(e){}}
 function fmt(v,lat){const a=Math.abs(v),d=Math.floor(a),m=(a-d)*60;return String(d).padStart(lat?2:3,'0')+'° '+m.toFixed(3).padStart(6,'0')+' '+(lat?(v<0?'S':'N'):(v<0?'W':'E'))}
 let pendingSel=null;
 function renderW(){
@@ -370,7 +383,7 @@ function backForm(){$('v3').style.display='none';$('v2').style.display='flex'}
 function pickMap(){if(!PT){$('mpmsg').textContent='Touchez d’abord un point sur la carte';return}setC('la',PT.lat);setC('lo',PT.lng);prev();backForm()}
 function showForm(){$('v3').style.display='none';$('v1').style.display='none';$('v2').style.display='flex';$('msg').textContent=''}
 function showList(){$('v3').style.display='none';$('v2').style.display='none';$('v1').style.display='flex';renderW()}
-function openW(){$('pan').style.display='flex';showList()}
+function openW(){$('pan').style.display='flex';$('v3').style.display='none';$('v2').style.display='none';$('v1').style.display='flex';renderW()}
 function closeW(){$('pan').style.display='none';if(window.goTab)window.goTab('pg-nav')}
 function getC(p,lim){
   const d=parseFloat($(p+'d').value.replace(',','.')),m=parseFloat(($(p+'m').value||'0').replace(',','.'));
@@ -411,7 +424,15 @@ let live=false;
 });
 function loop(){if(!live)simulate();compute();draw();requestAnimationFrame(loop)}
 loop();
-window.openW=openW;window.showMap=showMap;window.pickMap=pickMap;window.backForm=backForm;window.showDet=showDet;window.actW=actW;window.delW=delW;window.showForm=showForm;window.showList=showList;window.closeW=closeW;window.here=here;window.stopW=stopW;window.expW=expW;window.impW=impW;window.prev=prev;window.addW=addW;
+$('c').addEventListener('click',function(e){
+  var r=$('c').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(Math.hypot(x-r.width/2,y-24)<36){
+    window.goTab('pg-wpt');
+    openW();
+    showForm();
+  }
+});
+window.openW=openW;window.showMap=showMap;window.pickMap=pickMap;window.backForm=backForm;window.showDet=showDet;window.actW=actW;window.delW=delW;window.showForm=showForm;window.showList=showList;window.closeW=closeW;window.here=here;window.stopW=stopW;window.expW=expW;window.impW=impW;window.prev=prev;window.addW=addW;window.openWptForm=function(){openW();showForm();};
 })();</script>
 
 <script>(function(){
